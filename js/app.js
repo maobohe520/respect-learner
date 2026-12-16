@@ -445,8 +445,10 @@
       modelStatus();
     });
     $('#setApiKey').addEventListener('change', function (e) {
-      Store.saveSettings({ apiKey: e.target.value.trim() });
+      const v = e.target.value.trim();
+      Store.saveSettings({ apiKey: v });
       modelStatus();
+      if (v.length > 20) testModel();
     });
     $('#setModel').addEventListener('change', function (e) {
       Store.saveSettings({ model: e.target.value.trim() });
@@ -461,9 +463,13 @@
     const s = Store.getSettings();
     const n = $('#modelStatus');
     if (text) { n.textContent = text; return; }
+    if (!s.apiKey) {
+      n.textContent = '当前：内置引擎 · 粘上 Key 就能换';
+      return;
+    }
     n.textContent = Brain.llmReady(s)
       ? '当前：大模型 · ' + (s.model || 'deepseek-chat')
-      : '当前：内置引擎';
+      : '当前：还缺 API 地址';
   }
 
   async function testModel() {

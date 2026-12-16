@@ -847,10 +847,11 @@ window.Brain = (function () {
 
   async function chat(cfg, messages, opts) {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = setTimeout(function () { if (controller) controller.abort(); }, 22000);
+    const timer = setTimeout(function () { if (controller) controller.abort(); }, 25000);
 
+    let res;
     try {
-      const res = await fetch(endpoint(cfg.apiBase), {
+      res = await fetch(endpoint(cfg.apiBase), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -867,7 +868,12 @@ window.Brain = (function () {
 
       if (!res.ok) {
         const body = await res.text().catch(function () { return ''; });
-        throw new Error('HTTP ' + res.status + (body ? ' ' + body.slice(0, 120) : ''));
+        const hint = res.status === 401 ? 'Key 不对或已失效'
+          : res.status === 402 ? '账户余额不足'
+            : res.status === 429 ? '请求太频繁，等一会儿再试'
+              : res.status === 404 ? '地址或模型名不对'
+                : '';
+        throw new Error(hint || ('HTTP ' + res.status + (body ? ' ' + body.slice(0, 60) : '')));
       }
 
       const data = await res.json();
@@ -879,6 +885,10 @@ window.Brain = (function () {
 
       if (!content) throw new Error('返回是空的');
       return tidy(content);
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw new Error('请求超时了');
+      if (e instanceof TypeError) throw new Error('网络没通，或被浏览器跨域挡住了');
+      throw e;
     } finally {
       clearTimeout(timer);
     }

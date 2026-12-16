@@ -160,10 +160,10 @@
 
       <section class="group">
         <h3 class="group__title">换一个更聪明的脑子</h3>
-        <p class="group__note">不填就用内置引擎，能聊但会有点模板味。填一个 OpenAI 兼容接口，回应和日记都会换成真实大模型；连不上会自动退回内置引擎，不会卡住。</p>
-        <input class="field" id="setApiBase" type="url" placeholder="API Base，例如 https://api.deepseek.com/v1">
-        <input class="field" id="setApiKey" type="password" placeholder="API Key">
-        <input class="field" id="setModel" type="text" placeholder="模型名，例如 deepseek-chat">
+        <p class="group__note">地址和模型已经填好 DeepSeek，你只要把 Key 粘进来，点一次"测试连接"就能用。Key 只存在这台手机的浏览器里，不会上传、不会进代码。连不上会自动退回内置引擎，不会卡住。</p>
+        <input class="field" id="setApiKey" type="password" placeholder="粘贴 DeepSeek 的 Key（sk- 开头）">
+        <input class="field" id="setApiBase" type="url" placeholder="API Base">
+        <input class="field" id="setModel" type="text" placeholder="模型名">
         <button class="wide-btn wide-btn--quiet" id="btnTestModel" type="button">测试连接</button>
         <p class="hint" id="modelStatus">当前：内置引擎</p>
       </section>

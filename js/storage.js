@@ -12,8 +12,8 @@ window.Store = (function () {
     voice: true,
     rate: 1.0,
     apiKey: '',
-    apiBase: '',
-    model: '',
+    apiBase: 'https://api.deepseek.com/v1',
+    model: 'deepseek-chat',
     onboarded: false
   };
 
@@ -51,7 +51,11 @@ window.Store = (function () {
   /* ---------------- 设置 ---------------- */
 
   function getSettings() {
-    return Object.assign({}, DEFAULT_SETTINGS, read(K.settings, {}));
+    const s = Object.assign({}, DEFAULT_SETTINGS, read(K.settings, {}));
+    // 老版本存过空串，这里补回默认值，避免升级后设置页一片空白
+    if (!s.apiBase) s.apiBase = DEFAULT_SETTINGS.apiBase;
+    if (!s.model) s.model = DEFAULT_SETTINGS.model;
+    return s;
   }
 
   function saveSettings(patch) {
