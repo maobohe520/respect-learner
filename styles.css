@@ -1,0 +1,127 @@
+:root{
+  --bg:#FFF6EF;
+  --card:#FFFFFF;
+  --ink:#3B2F2A;
+  --ink-soft:#8A7A72;
+  --brand:#E2836A;
+  --brand-deep:#C96A52;
+  --brand-soft:#FBE4DA;
+  --line:#F0E1D7;
+  --radius:20px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  overscroll-behavior-y:none;
+}
+#app{max-width:640px;margin:0 auto;height:100%;display:flex;flex-direction:column}
+
+/* 顶栏 */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:calc(10px + env(safe-area-inset-top)) 18px 10px;
+  background:rgba(255,246,239,.92);backdrop-filter:blur(8px);
+  position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:8px}
+.brand__dot{width:10px;height:10px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 4px var(--brand-soft)}
+.brand__name{font-weight:600;letter-spacing:2px}
+.topbar__nav{display:flex;gap:6px}
+.navbtn{
+  border:0;background:transparent;color:var(--ink-soft);
+  padding:6px 12px;border-radius:999px;font-size:14px;
+}
+.navbtn.is-active{background:var(--brand-soft);color:var(--brand-deep)}
+
+/* 视图切换 */
+.view{display:none;flex:1;overflow-y:auto;padding:16px 18px calc(20px + env(safe-area-inset-bottom))}
+.view--active{display:block}
+#view-chat.view--active{display:flex;flex-direction:column;padding-bottom:0}
+.hidden{display:none !important}
+
+/* 气泡 */
+.chatlist{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:12px}
+.bubble{
+  max-width:82%;padding:11px 15px;border-radius:var(--radius);
+  white-space:pre-wrap;word-break:break-word;animation:rise .25s ease both;
+}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.bubble--ai{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
+.bubble--user{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:6px}
+.bubble--crisis{background:#FFF1EC;border:1px solid #F3C4B4}
+.bubble__meta{display:block;font-size:11px;opacity:.55;margin-top:6px}
+.statusline{min-height:22px;text-align:center;color:var(--ink-soft);font-size:13px}
+
+/* 底部输入区 */
+.dock{padding:8px 0 calc(14px + env(safe-area-inset-bottom));text-align:center}
+.dock__row{display:flex;gap:8px;margin-bottom:12px}
+.dock__input{
+  flex:1;border:1px solid var(--line);background:var(--card);
+  border-radius:999px;padding:11px 16px;font-size:15px;color:var(--ink);outline:none;
+}
+.dock__input:focus{border-color:var(--brand)}
+.dock__send{border:0;background:var(--brand-soft);color:var(--brand-deep);border-radius:999px;padding:0 18px;font-size:15px}
+.mic{
+  position:relative;width:84px;height:84px;border-radius:50%;border:0;
+  background:var(--brand);color:#fff;margin:0 auto;display:block;
+  box-shadow:0 6px 20px rgba(226,131,106,.35);
+}
+.mic:active{transform:scale(.96)}
+.mic__label{font-size:13px;line-height:1.4;display:block;padding:0 8px}
+.mic__ring{position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--brand);opacity:0}
+.mic.is-listening .mic__ring{animation:pulse 1.4s infinite}
+@keyframes pulse{0%{opacity:.7;transform:scale(.95)}100%{opacity:0;transform:scale(1.25)}}
+.mic.is-speaking{background:var(--brand-deep)}
+.dock__hint{margin:10px 0 0;font-size:12px;color:var(--ink-soft)}
+
+/* 日记 */
+.diaryhead{display:flex;align-items:center;justify-content:space-between}
+.diaryhead h2{font-size:20px;margin:0}
+.moodfilter{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 10px;color:var(--ink-soft)}
+.diarynote{font-size:13px;color:var(--ink-soft);margin:6px 0 16px}
+.diarycard{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:14px 16px;margin-bottom:12px;
+}
+.diarycard__date{font-weight:600;display:flex;align-items:center;gap:8px}
+.diarycard__text{margin-top:6px;color:var(--ink-soft);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.moodtag{font-size:11px;padding:1px 8px;border-radius:999px;background:var(--brand-soft);color:var(--brand-deep)}
+.moodtag[data-mood="down"]{background:#EAE6F5;color:#6A5C93}
+.moodtag[data-mood="flat"]{background:#EFEFEA;color:#7A7A6E}
+.diarydate{font-size:18px}
+.diaryedit{
+  width:100%;border:1px solid var(--line);border-radius:var(--radius);
+  background:var(--card);padding:14px;font:inherit;font-size:15px;color:var(--ink);resize:vertical;
+}
+.diaryfoot{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.diaryengine{font-size:12px;color:var(--ink-soft)}
+.solidbtn{border:0;background:var(--brand);color:#fff;border-radius:999px;padding:10px 18px;font-size:14px}
+.linkbtn{border:0;background:none;color:var(--brand-deep);padding:0 0 10px;font-size:14px}
+
+/* 设置 */
+.group{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+.group__title{margin:0 0 10px;font-size:15px}
+.group__note{font-size:13px;color:var(--ink-soft);margin:6px 0}
+.switch{display:flex;align-items:center;gap:10px;padding:9px 0;font-size:15px}
+.switch--col{flex-direction:column;align-items:stretch;gap:4px}
+.switch input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
+.switch input[type=range]{accent-color:var(--brand)}
+.field{
+  width:100%;border:1px solid var(--line);border-radius:12px;
+  padding:10px 12px;margin-bottom:10px;font-size:14px;background:#FFFDFB;color:var(--ink);
+}
+.wide-btn{
+  display:block;width:100%;text-align:center;border:1px solid var(--line);
+  background:#FFFDFB;color:var(--ink);border-radius:12px;padding:11px;margin-bottom:10px;font-size:15px;
+}
+.wide-btn--danger{color:#B4462F;border-color:#F0CFC2}
+.hint{font-size:13px;color:var(--brand-deep);margin:4px 0 0}
+
+.toast{
+  position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);background:rgba(59,47,42,.92);color:#fff;
+  padding:10px 18px;border-radius:999px;font-size:14px;max-width:86%;z-index:50;
+}

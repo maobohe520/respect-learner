@@ -1,0 +1,15 @@
+{
+  "name": "小伴 · 语音陪伴",
+  "short_name": "小伴",
+  "description": "打开就有人先开口，聊完自动写成一天一篇的日记。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF6EF",
+  "theme_color": "#FFF6EF",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

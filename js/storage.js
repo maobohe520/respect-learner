@@ -1,0 +1,172 @@
+/* storage.js — 全部数据只存在本机 localStorage */
+window.Store = (function () {
+  const LS = window.localStorage;
+  const K = {
+    settings: 'xb_settings_v1',
+    messages: 'xb_messages_v1',
+    diaries: 'xb_diaries_v1',
+    meta: 'xb_meta_v1'
+  };
+
+  const DEFAULT_SETTINGS = {
+    autoOpen: true,
+    voice: true,
+    rate: 1.0,
+    apiKey: 'pk-taqlkguvlzdfifedosyjjbbtwexhtjbooxlsbzyyrhatqwsb',
+    apiBase: 'https://api.siliconflow.cn/v1',
+    model: 'deepseek-ai/DeepSeek-V4.1-Flash'
+  };
+
+  function read(key, fallback) {
+    try {
+      const v = LS.getItem(key);
+      return v ? JSON.parse(v) : fallback;
+    } catch (e) { return fallback; }
+  }
+  function write(key, val) {
+    try { LS.setItem(key, JSON.stringify(val)); return true; } catch (e) { return false; }
+  }
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function dateOf(d) {
+    d = d || new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function today() { return dateOf(new Date()); }
+
+  function getSettings() {
+    const saved = read(K.settings, {});
+    const s = Object.assign({}, DEFAULT_SETTINGS, saved);
+    /* 老版本可能存了空串，空串不该覆盖默认值 */
+    ['apiKey', 'apiBase', 'model'].forEach(function (k) {
+      if (typeof s[k] === 'string' && !s[k].trim()) s[k] = DEFAULT_SETTINGS[k];
+    });
+    /* 上一版预填的是 DeepSeek。没自己填过 Key 的老用户，整套换成新默认；
+       自己填过 Key 的一律不动，免得把人家的配置冲掉。 */
+    const legacyDefault = saved.apiBase === 'https://api.deepseek.com/v1' && saved.model === 'deepseek-chat';
+    if (legacyDefault && !(saved.apiKey && saved.apiKey.trim())) {
+      s.apiBase = DEFAULT_SETTINGS.apiBase;
+      s.model = DEFAULT_SETTINGS.model;
+      s.apiKey = DEFAULT_SETTINGS.apiKey;
+    }
+    return s;
+  }
+  function saveSettings(patch) {
+    const s = Object.assign(getSettings(), patch || {});
+    write(K.settings, s);
+    return s;
+  }
+
+  function allMessages() { return read(K.messages, {}); }
+  function getMessages(date) { return allMessages()[date || today()] || []; }
+  function addMessage(speaker, text, date) {
+    const d = date || today();
+    const all = allMessages();
+    if (!all[d]) all[d] = [];
+    all[d].push({ speaker: speaker, text: String(text || ''), ts: Date.now() });
+    write(K.messages, all);
+    return all[d];
+  }
+  function clearMessages(date) {
+    const all = allMessages();
+    delete all[date || today()];
+    write(K.messages, all);
+  }
+
+  function allDiaries() { return read(K.diaries, {}); }
+  function getDiary(date) { return allDiaries()[date || today()] || null; }
+  function saveDiary(diary, date) {
+    const d = date || today();
+    const all = allDiaries();
+    const prev = all[d];
+    /* 用户手改过的日记，AI 不许覆盖 */
+    if (prev && prev.locked && diary && diary.engine !== 'user') return prev;
+    all[d] = Object.assign({}, diary, { updatedAt: Date.now() });
+    write(K.diaries, all);
+    return all[d];
+  }
+  function listDiaries() {
+    const all = allDiaries();
+    return Object.keys(all).sort().reverse().map(function (d) {
+      return Object.assign({ date: d }, all[d]);
+    });
+  }
+
+  function recentDiaryContext(days) {
+    return listDiaries().slice(0, days || 3).map(function (d) {
+      return d.date + '：' + String(d.text || '').slice(0, 160);
+    }).join('\n');
+  }
+
+  function getMeta() { return read(K.meta, {}); }
+  function patchMeta(p) { const m = Object.assign(getMeta(), p || {}); write(K.meta, m); return m; }
+
+  function exportAll() {
+    return JSON.stringify({
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      settings: getSettings(),
+      messages: allMessages(),
+      diaries: allDiaries()
+    }, null, 2);
+  }
+
+  /* 同日冲突：保留更新时间更晚的那份；用户锁定的一律不覆盖 */
+  function importAll(json) {
+    let data;
+    try { data = typeof json === 'string' ? JSON.parse(json) : json; }
+    catch (e) { return { ok: false, error: '文件不是有效的 JSON' }; }
+    if (!data || typeof data !== 'object') return { ok: false, error: '备份结构不对' };
+
+    const msgs = allMessages();
+    const ds = allDiaries();
+    let mCount = 0, dCount = 0;
+
+    Object.keys(data.messages || {}).forEach(function (date) {
+      const inc = Array.isArray(data.messages[date]) ? data.messages[date] : [];
+      if (!inc.length) return;
+      const cur = msgs[date] || [];
+      const seen = {};
+      cur.concat(inc).forEach(function (m) {
+        if (!m || !m.text) return;
+        const key = m.speaker + '|' + m.text + '|' + (m.ts || 0);
+        if (seen[key]) return;
+        seen[key] = true;
+        cur.push(m);
+      });
+      cur.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+      msgs[date] = cur;
+      mCount++;
+    });
+
+    Object.keys(data.diaries || {}).forEach(function (date) {
+      const inc = data.diaries[date];
+      if (!inc || !inc.text) return;
+      const cur = ds[date];
+      if (cur && cur.locked) return;
+      if (!cur || (inc.updatedAt || 0) >= (cur.updatedAt || 0)) {
+        ds[date] = inc;
+        dCount++;
+      }
+    });
+
+    write(K.messages, msgs);
+    write(K.diaries, ds);
+    return { ok: true, days: mCount, diaries: dCount };
+  }
+
+  function wipe() {
+    Object.keys(K).forEach(function (k) { LS.removeItem(K[k]); });
+  }
+
+  return {
+    DEFAULT_SETTINGS: DEFAULT_SETTINGS,
+    today: today, dateOf: dateOf,
+    getSettings: getSettings, saveSettings: saveSettings,
+    getMessages: getMessages, addMessage: addMessage, clearMessages: clearMessages,
+    getDiary: getDiary, saveDiary: saveDiary, listDiaries: listDiaries,
+    recentDiaryContext: recentDiaryContext,
+    getMeta: getMeta, patchMeta: patchMeta,
+    exportAll: exportAll, importAll: importAll, wipe: wipe
+  };
+})();
