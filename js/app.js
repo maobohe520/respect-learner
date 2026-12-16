@@ -140,15 +140,27 @@
     return /^(不聊了|先这样|先这么着|拜拜|再见|我睡了|睡了|不说了|回头聊|下次聊|走了)/.test(String(text).trim());
   }
 
-  function refreshDiary() {
+  function memoryLines() {
+    return Store.listDiaries().slice(0, 3).map(function (d) {
+      return fmtCN(d.day) + '：' + String(d.text).slice(0, 120);
+    });
+  }
+
+  let diarySeq = 0;
+
+  async function refreshDiary() {
     const session = Store.getSession();
-    const diary = Brain.composeDiary(session.messages, null, session.day);
-    if (!diary) return;
+    if (!session.messages.some(function (m) { return m.speaker === 'user'; })) return;
+
+    const seq = ++diarySeq;
+    const draft = await Brain.composeDiary(session.messages, session.day, { settings: prefs() });
+    if (!draft || seq !== diarySeq) return;
+
     Store.upsertDiary({
       day: session.day,
-      text: diary.text,
-      mood: diary.mood,
-      events: diary.events,
+      text: draft.text,
+      mood: draft.mood,
+      events: draft.events,
       manual: false,
       updatedAt: Date.now()
     });
@@ -220,15 +232,26 @@
     if (!text) return;
     S.busy = true;
 
+    const history = Store.getSession().messages.slice(-12);
+
     addMsg('user', text);
     Store.pushMessage('user', text);
 
     showTyping();
     setStatus('让我想想…');
-    await sleep(420);
 
     const farewell = isFarewell(text);
-    const r = Brain.reply(text, { seed: text + Date.now(), lastAiAsked: S.lastAiAsked });
+    const r = await Brain.reply(text, {
+      history: history,
+      lastAiAsked: S.lastAiAsked,
+      settings: prefs(),
+      memory: memoryLines()
+    });
+
+    if (r.fallbackReason && !S.warnedFallback) {
+      S.warnedFallback = true;
+      toast('模型没连上，先用内置回应');
+    }
 
     hideTyping();
     addMsg('ai', r.text, r.mode === 'crisis' ? 'care' : 'ai');
@@ -398,6 +421,7 @@
     $('#setRate').value = Number(s.rate) || 1;
     $('#setApiBase').value = s.apiBase || '';
     $('#setApiKey').value = s.apiKey || '';
+    $('#setModel').value = s.model || '';
     $('#rateLabel').textContent = rateText(s.rate);
 
     $('#setAutoOpen').addEventListener('change', function (e) {
@@ -418,10 +442,47 @@
 
     $('#setApiBase').addEventListener('change', function (e) {
       Store.saveSettings({ apiBase: e.target.value.trim() });
+      modelStatus();
     });
     $('#setApiKey').addEventListener('change', function (e) {
       Store.saveSettings({ apiKey: e.target.value.trim() });
+      modelStatus();
     });
+    $('#setModel').addEventListener('change', function (e) {
+      Store.saveSettings({ model: e.target.value.trim() });
+      modelStatus();
+    });
+
+    $('#btnTestModel').addEventListener('click', testModel);
+    modelStatus();
+  }
+
+  function modelStatus(text) {
+    const s = Store.getSettings();
+    const n = $('#modelStatus');
+    if (text) { n.textContent = text; return; }
+    n.textContent = Brain.llmReady(s)
+      ? '当前：大模型 · ' + (s.model || 'deepseek-chat')
+      : '当前：内置引擎';
+  }
+
+  async function testModel() {
+    const s = Store.getSettings();
+    if (!Brain.llmReady(s)) {
+      modelStatus('还差 API Base 或 Key，先按内置引擎跑');
+      return;
+    }
+    const btn = $('#btnTestModel');
+    btn.disabled = true;
+    modelStatus('测试中…');
+    try {
+      await Brain.ping(s);
+      modelStatus('连接正常，已经在用大模型了');
+    } catch (e) {
+      modelStatus('没通：' + ((e && e.message) || '检查地址、Key 或跨域限制'));
+    } finally {
+      btn.disabled = false;
+    }
   }
 
   function rateText(v) {

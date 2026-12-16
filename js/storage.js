@@ -13,6 +13,7 @@ window.Store = (function () {
     rate: 1.0,
     apiKey: '',
     apiBase: '',
+    model: '',
     onboarded: false
   };
 

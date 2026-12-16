@@ -159,10 +159,13 @@
       </section>
 
       <section class="group">
-        <h3 class="group__title">模型接入（预留）</h3>
-        <p class="group__note">现在是内置规则引擎，不需要填。填了 API 地址与 Key 之后，会换成真实大模型。</p>
-        <input class="field" id="setApiBase" type="url" placeholder="API Base，例如 https://api.example.com/v1">
+        <h3 class="group__title">换一个更聪明的脑子</h3>
+        <p class="group__note">不填就用内置引擎，能聊但会有点模板味。填一个 OpenAI 兼容接口，回应和日记都会换成真实大模型；连不上会自动退回内置引擎，不会卡住。</p>
+        <input class="field" id="setApiBase" type="url" placeholder="API Base，例如 https://api.deepseek.com/v1">
         <input class="field" id="setApiKey" type="password" placeholder="API Key">
+        <input class="field" id="setModel" type="text" placeholder="模型名，例如 deepseek-chat">
+        <button class="wide-btn wide-btn--quiet" id="btnTestModel" type="button">测试连接</button>
+        <p class="hint" id="modelStatus">当前：内置引擎</p>
       </section>
 
       <section class="group">
