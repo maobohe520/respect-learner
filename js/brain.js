@@ -93,6 +93,26 @@ window.Brain = (function () {
   const SELFDOUBT_RE = /(我很没用|我没用|我很废|我太废|我很烦|我是不是很烦|我是不是很(差|糟|没用|烦)|我太差|我不行|我很失败|我配不上|我不值得|我是不是太差|特别没用|真没用|什么都做不好)/;
   const ADVICE_RE = /(怎么办|咋办|该不该|要不要|你说我|给我个建议|帮我决定|怎么选)/;
   const ASK_RE = /(为什么|怎么会|怎么才|是不是|能不能|会不会|可不可以|值不值|对不对|有没有)/;
+
+  /* 隐性情抱怨：句子里没有「累/烦/委屈」，但话语本身在抱怨。
+     线索分强弱——强线索单个就够，弱线索要两个以上。 */
+  const CUE_STRONG = /(凭什么|至于吗|有完没完|没完没了|搞什么|真是服了|服了|无语|破烂|破事|难吃|又改|再改|改一版|重做|返工|催|还得|不得不|非要|被要求|讲了几遍|说了几遍|好几遍|[一二三四五六七八九十两\d]+遍|才到家|才下班|才吃上|才睡|就关了|就不管了|没回)/;
+  const CUE_WEAK = /(又|一直|总是|老是|天天|每天|反复|不想|懒得|没心情|算了|随便|无所谓|结果|说好|明明|最后一个|终于|感冒|头疼|胃疼|吃不下|没胃口|一件事都没|没做成|白忙|还没吃|还没睡|刚到家|看了一眼)/;
+
+  function cueScore(text) {
+    const s = String(text || '');
+    const strong = s.match(new RegExp(CUE_STRONG.source, 'g')) || [];
+    const weak = s.match(new RegExp(CUE_WEAK.source, 'g')) || [];
+    return strong.length * 2 + weak.length;
+  }
+
+  function guessTopic(text) {
+    const s = String(text || '');
+    if (/(妈|爸|父母|家里|亲戚|催婚|相亲|结婚|婆婆|丈母娘)/.test(s)) return 'family';
+    if (/(工作|公司|领导|老板|客户|需求|加班|项目|报表|会议|开会|同事|方案|上班|下班|打卡|考核)/.test(s)) return 'work';
+    if (/(他|她|对象|男朋友|女朋友|老公|老婆|朋友|室友|同学)/.test(s)) return 'people';
+    return 'generic';
+  }
   const ACK_RE = /^(嗯+|哦+|喔|好|好的|行|是|对|知道了|收到|哈哈+|呵)[。！？…\s]*$/;
 
   function detectEmotion(text) {
@@ -139,6 +159,7 @@ window.Brain = (function () {
     if (SELFDOUBT_RE.test(s)) return 'selfDoubt';
     if (emotion) return 'vent';
     if (ADVICE_RE.test(s)) return 'advice';
+    if (cueScore(s) >= 2 && !POSITIVE_RE.test(s)) return 'grumble';
     if (POSITIVE_RE.test(s)) return 'positive';
     if (/[？?]\s*$/.test(s) || /(吗|呢|么)\s*$/.test(s) || ASK_RE.test(s)) return 'question';
     return 'share';
@@ -366,7 +387,7 @@ window.Brain = (function () {
   };
 
   const EMPTY_PACK = [
-    '嗯，我听着呢。',
+    '我听着呢。',
     '继续说，我不急。',
     '嗯。'
   ];
@@ -410,6 +431,36 @@ window.Brain = (function () {
     ['不管选哪个，都不是终局，先别把它想成一辈子。', '哪一边让你更睡得着？']
   ];
 
+  /* 隐性情抱怨：先承认「不顺」，不硬贴情绪标签 */
+  const GRUMBLE_PACK = {
+    family: [
+      '被家里这么推着，谁都会想闭嘴。',
+      '这种关心裹着压力，接起来更累。',
+      '你不想解释，不是不孝，是真的解释不动了。'
+    ],
+    work: [
+      '活儿一件接一件的时候，人是会麻的。',
+      '不是做不完，是永远没有「做完了」那一刻。',
+      '被安排得满满的时候，很难有心思说今天挺好。'
+    ],
+    people: [
+      '讲不通的人最耗神。',
+      '说几遍还没被听进去，是挺无力的。',
+      '你不是想赢，是想被当回事。'
+    ],
+    generic: [
+      '听着就不太顺。',
+      '这种事不炸，但一直在磨。',
+      '嗯，这种不上不下的最累人。'
+    ]
+  };
+
+  const GRUMBLE_ASK = [
+    '是你不想应付，还是不知道怎么应付？',
+    '这里头最耗你的是哪一段？',
+    '以前也这样吗？'
+  ];
+
   const CRISIS_REPLY =
     '我先停一下，这句我不想当成普通聊天带过去。' +
     '现在先做一件事：联系一个能立刻到你身边的人，或者拨 12356（心理援助热线）。' +
@@ -433,7 +484,7 @@ window.Brain = (function () {
     // 只有「陈述式」的话才值得复述，问句复述会很奇怪
     const askish = /[？?]\s*$/.test(raw) || /(吗|呢|么)\s*$/.test(raw);
     const quotable = !askish &&
-      ['vent', 'positive', 'share'].indexOf(intent) >= 0;
+      ['vent', 'positive', 'share', 'grumble'].indexOf(intent) >= 0;
     const q = quotable ? fragment(raw) : '';
 
     const cursor = st.cursor;
@@ -543,6 +594,20 @@ window.Brain = (function () {
       };
     }
 
+    // 隐含抱怨：句子里没有情绪词，但确实在抱怨
+    if (intent === 'grumble') {
+      const topic = guessTopic(raw);
+      const pool = GRUMBLE_PACK[topic] || GRUMBLE_PACK.generic;
+      const parts = [];
+      parts.push(len(q) >= 6 ? '「' + q + '」。' : '嗯。');
+      parts.push(rotate(pool, cursor, topic));
+      if (!c.lastAiAsked && cursor % 2 === 0) {
+        parts.push(rotate(GRUMBLE_ASK, cursor, 'ga'));
+      }
+      const joined = parts.join('');
+      return { text: joined, mode: 'support', asked: /[？?]/.test(joined) };
+    }
+
     // 普通分享：先复述，再按语气选收尾，别拿一句「不轻松」套所有事
     const parts = [];
     parts.push(len(q) >= 6 ? '「' + q + '」。' : rotate(EMPTY_PACK, cursor, 'n'));
@@ -562,8 +627,8 @@ window.Brain = (function () {
     } else {
       parts.push(rotate([
         '这个我记下了。',
-        '嗯，我在听。',
-        '原来今天是这样过的。'
+        '原来今天是这样过的。',
+        '这样啊，我记一下。'
       ], cursor, 'g1'));
     }
 
@@ -659,7 +724,7 @@ window.Brain = (function () {
     const strongNeg = /(特别|真的|太|非常|超级|快)[^，。]{0,5}(累|难受|烦|委屈|焦虑|崩|撑不住)/.test(joined);
     const score = pos - neg;
     if (score >= 2 && !strongNeg) return 'up';
-    if (score <= -2 || strongNeg) return 'down';
+    if (score <= -2 || strongNeg || cueScore(joined) >= 4) return 'down';
     return 'flat';
   }
 
@@ -940,7 +1005,8 @@ window.Brain = (function () {
         emotion: emotion,
         intensity: detectIntensity(text),
         intent: detectIntent(text, emotion),
-        fragment: fragment(text)
+        fragment: fragment(text),
+        cue: cueScore(text)
       };
     },
     llmReady: llmReady,
