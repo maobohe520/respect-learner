@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF8F3">
+<title>小伴 · 有人先开口</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=ZCOOL+KuaiLe&display=swap" media="print" onload="this.media='all'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand__dot"></span>
+      <span class="brand__name">小伴</span>
+      <span class="brand__sub">今天也想听你说</span>
+    </div>
+    <nav class="topbar__nav">
+      <button class="navbtn" data-view="chat" type="button">聊天</button>
+      <button class="navbtn" data-view="diary" type="button">日记</button>
+      <button class="navbtn" data-view="settings" type="button">设置</button>
+    </nav>
+  </header>
+
+  <!-- 聊天 -->
+  <main id="view-chat" class="view view--active">
+    <div id="chatList" class="chatlist"></div>
+    <div id="statusLine" class="statusline"></div>
+    <div class="dock">
+      <div class="dock__row">
+        <input id="textInput" class="dock__input" type="text" placeholder="不想说话的话，打字也行" autocomplete="off">
+        <button id="btnSend" class="dock__send" type="button" aria-label="发送">发送</button>
+      </div>
+      <button id="btnMic" class="mic" type="button" aria-label="轻触说话">
+        <span class="mic__ring"></span>
+        <span class="mic__bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span id="micLabel" class="mic__label">轻触说话</span>
+      </button>
+      <p id="tapHint" class="dock__hint">第一次需要轻触一下，浏览器才允许我出声</p>
+    </div>
+  </main>
+
+  <!-- 日记 -->
+  <main id="view-diary" class="view">
+    <div id="diaryListWrap">
+      <div class="diaryhead">
+        <h2>一天一篇</h2>
+        <select id="moodFilter" class="moodfilter">
+          <option value="">全部心情</option>
+          <option value="up">轻快</option>
+          <option value="flat">平常</option>
+          <option value="down">有点沉</option>
+        </select>
+      </div>
+      <p class="diarynote">日记只存在这台设备上。你改过的那篇，我不会再覆盖。</p>
+      <div id="expenseCard" class="expensecard">
+        <div class="expensecard__top">
+          <span class="expensecard__title">今日开销</span>
+          <b id="expenseTotal" class="expensecard__total">¥0</b>
+        </div>
+        <div id="expenseList" class="expenselist"></div>
+        <p class="expensecard__tip">随口说一句就记上了，比如「午饭 28」「打车 15」</p>
+      </div>
+      <div id="diaryList" class="diarylist"></div>
+    </div>
+    <div id="diaryDetailWrap" class="hidden">
+      <button id="btnBackDiary" class="linkbtn" type="button">← 返回列表</button>
+      <h2 id="diaryDate" class="diarydate"></h2>
+      <div id="diarySticker" class="sticker sticker--big" aria-hidden="true"></div>
+      <textarea id="diaryText" class="diaryedit" rows="12"></textarea>
+      <div class="diaryfoot">
+        <span id="diaryEngine" class="diaryengine"></span>
+        <button id="btnSaveDiary" class="solidbtn" type="button">保存我的修改</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- 设置 -->
+  <main id="view-settings" class="view">
+    <section class="group">
+      <h3 class="group__title">陪伴方式</h3>
+      <label class="switch"><input type="checkbox" id="setAutoOpen"><span>打开就主动问候</span></label>
+      <label class="switch"><input type="checkbox" id="setVoice"><span>用语音回复我</span></label>
+      <label class="switch switch--col"><span>语速 <b id="rateVal">1.0</b></span>
+        <input type="range" id="setRate" min="0.7" max="1.4" step="0.1">
+      </label>
+    </section>
+
+    <section class="group">
+      <h3 class="group__title">脑子</h3>
+      <p class="group__note">已经接好模型，开箱即用。下面三项可以改，Key 只存在这台手机的浏览器里。连不上会自动退回内置引擎，不会卡住。</p>
+      <input class="field" id="setApiKey" type="password" placeholder="API Key">
+      <input class="field" id="setApiBase" type="url" placeholder="API Base">
+      <input class="field" id="setModel" type="text" placeholder="模型名">
+      <button class="wide-btn" id="btnTestModel" type="button">测试连接</button>
+      <p class="hint" id="modelStatus"></p>
+    </section>
+
+    <section class="group">
+      <h3 class="group__title">我的数据</h3>
+      <button class="wide-btn" id="btnExport" type="button">导出备份</button>
+      <label class="wide-btn wide-btn--file">导入备份
+        <input type="file" id="fileImport" accept="application/json" hidden>
+      </label>
+      <button class="wide-btn wide-btn--danger" id="btnWipe" type="button">清空这台设备上的所有记录</button>
+    </section>
+
+    <section class="group">
+      <h3 class="group__title">说清楚</h3>
+      <p class="group__note">小伴是程序，不是真人，也不是心理咨询师。它能听你说、帮你记下一天，但不能替代治疗。</p>
+      <p class="group__note">如果你出现伤害自己的念头，请拨打全国心理援助热线 <b>12356</b>；紧急情况请拨 <b>120</b>。</p>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+</div>
+
+<script src="js/storage.js"></script>
+<script src="js/speech.js"></script>
+<script src="js/brain.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

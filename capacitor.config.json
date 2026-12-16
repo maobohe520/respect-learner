@@ -1,0 +1,11 @@
+{
+  "appId": "com.xiaoban.app",
+  "appName": "小伴",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#FFF8F3"
+  }
+}
