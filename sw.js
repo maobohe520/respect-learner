@@ -1,5 +1,5 @@
 /* sw.js — 静态资源缓存，弱网/离线仍能翻日记 */
-const CACHE = 'xiaoban-v13';
+const CACHE = 'xiaoban-v14';
 const ASSETS = [
   './',
   './index.html',

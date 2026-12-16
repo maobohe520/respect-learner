@@ -357,6 +357,15 @@ body::before{
 .moodtag,.expenseitem__cat{font-weight:700}
 .diarycard__text,.diarynote,.group__note{font-weight:400}
 
+/* 聊天气泡正文：加粗并带一点圆边，开场白的大字描边不受影响 */
+.bubble{font-weight:600;letter-spacing:.015em}
+.bubble--ai,.bubble--user{
+  -webkit-text-stroke:.014em currentColor;
+  paint-order:stroke fill;
+  stroke-linejoin:round;
+}
+.bubble__meta{-webkit-text-stroke:0;font-weight:400}
+
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none !important;transition:none !important}
 }
