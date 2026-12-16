@@ -49,7 +49,7 @@ window.Brain = (function () {
   const EMOTIONS = [
     {
       key: 'tired',
-      re: /(累|疲惫|困死|熬夜|加班|没力气|撑不住|扛不住|好困|倦|抽空)/
+      re: /(累|疲惫|困死|熬夜|熬了|熬到|没力气|撑不住|扛不住|好困|倦|睡过去|犯困|打瞌睡|没睡够|睡不够)/
     },
     {
       key: 'wronged',
@@ -61,7 +61,7 @@ window.Brain = (function () {
     },
     {
       key: 'angry',
-      re: /(生气|好气|气死|烦死|讨厌|火大|吵架|吵了|不公平|凭什么|恶心|窝火)/
+      re: /(生气|好气|气死|气得|气到|烦死|讨厌|火大|吵架|吵了|不公平|凭什么|恶心|窝火)/
     },
     {
       key: 'anxious',
@@ -69,7 +69,7 @@ window.Brain = (function () {
     },
     {
       key: 'lonely',
-      re: /(孤独|一个人|没人|寂寞|空落落|没人懂|没人问)/
+      re: /(孤独|一个人|没人|寂寞|空落落|没人懂|没人问|孤零零|没有人)/
     },
     {
       key: 'numb',
@@ -81,7 +81,7 @@ window.Brain = (function () {
     }
   ];
 
-  const POSITIVE_RE = /(开心|高兴|顺利|搞定|弄好|修好|修完|完成|通过|成功|喜欢|好吃|舒服|放松|爽|夸|惊喜|期待|升职|加薪|赢了|解决|不错|挺好|有意思|提前走|过了|中了)/;
+  const POSITIVE_RE = /(开心|高兴|顺利|搞定|弄好|弄完|修好|修完|做完|写完|搞完|完成|通过|成功|喜欢|好吃|舒服|放松|爽|夸|惊喜|期待|升职|加薪|赢了|解决|不错|挺好|有意思|提前走|过了|中了)/;
   const NEGATIVE_RE = /(累|烦|难受|委屈|焦虑|压力|失眠|哭|崩溃|孤独|没意思|不想|失败|吵|气|怕|慌|加班|被骂|来得及|来不及|后悔|疼|痛|较劲|折腾|挨批)/;
   const INTENSE_RE = /(特别|非常|超级|太|真的|巨|贼|爆|死了|要命|受不了|快疯|压根|完全)/;
 
@@ -90,8 +90,9 @@ window.Brain = (function () {
   const THANKS_RE = /(谢谢|谢了|感谢|辛苦了)/;
   const PRAISE_RE = /(你真好|你好懂|你懂我|你真会|喜欢你|有你真好|你好贴心)/;
   const SELF_RE = /(你是(不是)?(AI|机器人|真人)|你有(没有)?感情|你叫什么|你是什么|你是人吗)/;
-  const SELFDOUBT_RE = /(我很没用|我没用|我是不是很(差|糟|没用|烦)|我太差|我不行|我很失败|我配不上|我不值得|我是不是太差)/;
+  const SELFDOUBT_RE = /(我很没用|我没用|我很废|我太废|我很烦|我是不是很烦|我是不是很(差|糟|没用|烦)|我太差|我不行|我很失败|我配不上|我不值得|我是不是太差|特别没用|真没用|什么都做不好)/;
   const ADVICE_RE = /(怎么办|咋办|该不该|要不要|你说我|给我个建议|帮我决定|怎么选)/;
+  const ASK_RE = /(为什么|怎么会|怎么才|是不是|能不能|会不会|可不可以|值不值|对不对|有没有)/;
   const ACK_RE = /^(嗯+|哦+|喔|好|好的|行|是|对|知道了|收到|哈哈+|呵)[。！？…\s]*$/;
 
   function detectEmotion(text) {
@@ -139,7 +140,7 @@ window.Brain = (function () {
     if (emotion) return 'vent';
     if (ADVICE_RE.test(s)) return 'advice';
     if (POSITIVE_RE.test(s)) return 'positive';
-    if (/[？?]\s*$/.test(s) || /(吗|呢|么)\s*$/.test(s)) return 'question';
+    if (/[？?]\s*$/.test(s) || /(吗|呢|么)\s*$/.test(s) || ASK_RE.test(s)) return 'question';
     return 'share';
   }
 
@@ -403,6 +404,12 @@ window.Brain = (function () {
     '绕了一圈还是被你弄成了，这个不容易。'
   ];
 
+  const ADVICE_PACK = [
+    ['这个我不敢替你定。', '如果不用考虑别人怎么想，你更想选哪个？'],
+    ['换我也会卡在这儿。', '你更怕的是选错，还是错过？'],
+    ['不管选哪个，都不是终局，先别把它想成一辈子。', '哪一边让你更睡得着？']
+  ];
+
   const CRISIS_REPLY =
     '我先停一下，这句我不想当成普通聊天带过去。' +
     '现在先做一件事：联系一个能立刻到你身边的人，或者拨 12356（心理援助热线）。' +
@@ -507,14 +514,11 @@ window.Brain = (function () {
     }
 
     if (intent === 'advice') {
+      const set = ADVICE_PACK[cursor % ADVICE_PACK.length];
       return {
-        text: [
-          '这个我不敢替你定，但我可以先问一句：',
-          '如果不用考虑别人怎么想，你更想选哪个？',
-          '多数时候你心里已经有答案了，只是需要一个允许。'
-        ].join(''),
+        text: set.join(''),
         mode: 'normal',
-        asked: true
+        asked: /[？?]/.test(set.join(''))
       };
     }
 
@@ -539,14 +543,29 @@ window.Brain = (function () {
       };
     }
 
-    // 普通分享：先复述再往下问一点具体的
+    // 普通分享：先复述，再按语气选收尾，别拿一句「不轻松」套所有事
     const parts = [];
     parts.push(len(q) >= 6 ? '「' + q + '」。' : rotate(EMPTY_PACK, cursor, 'n'));
-    parts.push(rotate([
-      '这个我记下了。',
-      '听着像是不太轻松的一天。',
-      '嗯，这种事说起来轻，过着不轻。'
-    ], cursor, 'n2'));
+
+    if (POSITIVE_RE.test(raw)) {
+      parts.push(rotate([
+        '听着还不错。',
+        '这种小事其实挺顶用的。',
+        '一天里有个这样的段落，就还行。'
+      ], cursor, 'p1'));
+    } else if (NEGATIVE_RE.test(raw)) {
+      parts.push(rotate([
+        '听着不算轻松。',
+        '这种事说出来轻，过着不轻。',
+        '嗯，感觉今天有点磨人。'
+      ], cursor, 'r1'));
+    } else {
+      parts.push(rotate([
+        '这个我记下了。',
+        '嗯，我在听。',
+        '原来今天是这样过的。'
+      ], cursor, 'g1'));
+    }
 
     if (!c.lastAiAsked && cursor % 2 === 1) {
       parts.push(rotate([
