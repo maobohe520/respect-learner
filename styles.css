@@ -18,8 +18,9 @@
   --line:#F4E2E2;
   --round:18px;
   --cute:"Yuanti SC","YouYuan","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-  /* 快乐体只有 400 字重，用它的地方面一律 400，靠字号和颜色分层 */
-  --display:"ZCOOL KuaiLe","Yuanti SC","PingFang SC",sans-serif;
+  /* 快乐体只有 400 字重，靠描边增粗；Baloo 2 负责数字与英文的粗圆感 */
+  --display:"Baloo 2","ZCOOL KuaiLe","Yuanti SC","PingFang SC",sans-serif;
+  --num:"Baloo 2","Yuanti SC","PingFang SC",sans-serif;
   --text-xs:.75rem;
   --text-sm:.875rem;
   --text-base:1rem;
@@ -332,6 +333,29 @@ body::before{
 .dock__input{font-size:var(--text-base)}
 .expensecard__total{font-size:1.75rem;font-variant-numeric:tabular-nums}
 .expenseitem__amt{font-variant-numeric:tabular-nums}
+
+/* 粗圆化：描边增粗而不是拉假粗体，笔画边缘保持圆滑 */
+.brand__name,.chatlist>.bubble--ai:first-child,.diaryhead h2,.diarydate,.group__title{
+  font-weight:700;
+  -webkit-text-stroke:.045em currentColor;
+  paint-order:stroke fill;
+  stroke-linejoin:round;
+  stroke-linecap:round;
+}
+.navbtn,.dock__send,.wide-btn,.solidbtn{
+  font-weight:700;
+  -webkit-text-stroke:.03em currentColor;
+  paint-order:stroke fill;
+  stroke-linejoin:round;
+}
+.expensecard__total,.expenseitem__amt,.diarycard__date{
+  font-family:var(--num);font-weight:800;letter-spacing:.01em;
+}
+.brand__name{-webkit-text-stroke-width:.055em}
+/* 正文和小标签也稍微吃胖一点 */
+.bubble{font-weight:500}
+.moodtag,.expenseitem__cat{font-weight:700}
+.diarycard__text,.diarynote,.group__note{font-weight:400}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none !important;transition:none !important}
