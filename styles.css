@@ -268,6 +268,49 @@ body::before{
   animation:pop .25s ease both;
 }
 
+/* ---------- 贴纸与今日开销 ---------- */
+.sticker{
+  position:absolute;left:-10px;bottom:-10px;width:34px;height:34px;
+  transform:rotate(-10deg);pointer-events:none;
+  filter:drop-shadow(1px 2px 0 rgba(222,107,138,.18));
+}
+.sticker svg{width:100%;height:100%;display:block}
+.diarycard{overflow:visible}
+.sticker--big{
+  position:static;width:56px;height:56px;margin:-6px 0 6px auto;
+  transform:rotate(8deg);
+}
+
+.expensecard{
+  background:var(--card);border:2px solid var(--pink-soft);
+  border-radius:var(--round);padding:14px 16px;margin-bottom:20px;
+  box-shadow:3px 3px 0 #FDEDF2;
+}
+.expensecard__top{display:flex;align-items:baseline;justify-content:space-between}
+.expensecard__title{font-size:12px;letter-spacing:2px;color:var(--pink-deep)}
+.expensecard__total{font-size:26px;font-weight:700;color:var(--pink-deep)}
+.expensecard__tip{margin:8px 0 0;font-size:11px;color:var(--ink-faint)}
+.expenselist{margin-top:6px}
+.expenselist:empty{display:none}
+.expenseitem{
+  display:flex;align-items:center;gap:8px;
+  padding:7px 0;border-top:1px dashed var(--pink-line);font-size:13px;
+}
+.expenseitem__cat{
+  flex:none;font-size:10px;padding:1px 8px;border-radius:999px;
+  background:var(--pink-soft);color:var(--pink-deep);
+}
+.expenseitem__note{
+  flex:1;min-width:0;color:var(--ink-soft);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.expenseitem__amt{font-weight:700}
+.expenseitem__del{
+  border:0;background:none;color:var(--ink-faint);
+  font-size:16px;line-height:1;padding:2px 4px;cursor:pointer;
+}
+.expenseitem__del:active{color:var(--pink-deep)}
+
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none !important;transition:none !important}
 }

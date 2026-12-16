@@ -2,6 +2,114 @@
    任何一步 LLM 失败都退回本地引擎，绝不让页面卡死。 */
 window.Brain = (function () {
 
+  /* ---------- 顺口记账：纯本地解析，不走模型 ---------- */
+  const CATEGORIES = [
+    { name: '餐饮', re: /(早饭|早餐|午饭|午餐|晚饭|晚餐|外卖|吃饭|火锅|烧烤|食堂|面|饭|快餐)/ },
+    { name: '饮品', re: /(咖啡|奶茶|饮料|可乐|果汁|茶|水)/ },
+    { name: '交通', re: /(打车|滴滴|地铁|公交|出租车|车费|高铁|火车|加油|停车)/ },
+    { name: '购物', re: /(衣服|鞋|裤|超市|买菜|淘宝|京东|拼夕夕|拼多多|网购)/ },
+    { name: '文具', re: /(贴纸|文具|本子|笔|胶带|日记本)/ },
+    { name: '娱乐', re: /(电影|游戏|会员|视频|唱歌|剧本杀|门票)/ },
+    { name: '居家', re: /(房租|水电|物业|燃气|话费|网费)/ }
+  ];
+  const SPEND_VERB = /(花|买|付|掏|打车|外卖|充值|点了|吃了|喝了)/;
+  const EXPENSE_QUERY = /(花了多少|花多少|今日开销|今天开销|今日消费|今天消费|今日支出|今天支出|账单|记了多少|花了多少钱)/;
+
+  function isExpenseQuery(text) { return EXPENSE_QUERY.test(String(text || '')); }
+
+  const CN_DIGIT = { 零: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+  function cnNumber(s) {
+    /* 支持 十、十五、二十、一百二 这类常见口播金额 */
+    if (!s) return NaN;
+    if (/^\d+(\.\d+)?$/.test(s)) return parseFloat(s);
+    let total = 0, section = 0;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch === '十') { section = (section || 1) * 10; total += section; section = 0; }
+      else if (ch === '百') { section = (section || 1) * 100; total += section; section = 0; }
+      else if (ch === '半') { section = 0.5; }
+      else if (ch in CN_DIGIT) { section = CN_DIGIT[ch]; }
+      else return NaN;
+    }
+    return total + section;
+  }
+
+  function categoryOf(text) {
+    const s = String(text || '');
+    for (let i = 0; i < CATEGORIES.length; i++) {
+      if (CATEGORIES[i].re.test(s)) return CATEGORIES[i].name;
+    }
+    return null;
+  }
+
+  /* 只有「金额 + 消费动词或已知类别」才记，避免把"开了3个会"记成账 */
+  function parseExpense(text) {
+    const s = String(text || '').trim();
+    if (!s || isCrisis(s) || isExpenseQuery(s)) return null;
+    if (/(怎么|为什么|吗|？|\?)$/.test(s)) return null;
+
+    const hasVerb = SPEND_VERB.test(s);
+    const cat = categoryOf(s);
+    let amount = null;
+
+    let m = s.match(/(\d+)(?:\.(\d+))?\s*(?:块钱|块|元|¥|￥|rmb)([零一二三四五六七八九\d])?/i);
+    if (m) {
+      amount = parseFloat(m[1] + (m[2] ? '.' + m[2] : ''));
+      /* 「3块5」的 5 是毛，不是另一笔 */
+      if (m[3] && !m[2]) {
+        const tail = /^\d$/.test(m[3]) ? Number(m[3]) : CN_DIGIT[m[3]];
+        amount = Math.floor(amount) + tail / 10;
+      }
+    }
+
+    if (amount == null) {
+      const cm = s.match(/([零一二三四五六七八九十两半]+)\s*(?:块钱|块|元)([零一二三四五六七八九])?/);
+      if (cm) {
+        const base = cnNumber(cm[1]);
+        if (!isNaN(base)) amount = base + (cm[2] ? CN_DIGIT[cm[2]] / 10 : 0);
+      }
+    }
+    if (amount == null && (hasVerb || cat)) {
+      /* 数字后面跟着量词的，多半不是钱：「买了3个苹果」「开了3次会」 */
+      const am = s.match(/(\d+(?:\.\d+)?)(?!\s*(?:个|只|件|次|小时|天|遍|页|人|岁|点|月|号|年|分钟|块蛋糕))/);
+      if (am) amount = parseFloat(am[1]);
+    }
+
+    if (amount == null || !(amount > 0) || amount > 100000) return null;
+    if (!hasVerb && !cat) return null;
+
+    return { amount: Math.round(amount * 100) / 100, category: cat || '其他', note: s };
+  }
+
+  function money(n) {
+    return (Math.round(n * 100) / 100).toString().replace(/\.0$/, '');
+  }
+  function expenseReply(item, summary) {
+    return '记下了：' + item.category + ' ' + money(item.amount) + ' 元。今天一共 ' +
+      summary.count + ' 笔，' + money(summary.total) + ' 元。';
+  }
+  function summaryReply(summary) {
+    if (!summary.count) return '今天还没记账。随口说一句就行，比如「午饭 28」。';
+    const parts = Object.keys(summary.byCategory).map(function (k) {
+      return k + ' ' + money(summary.byCategory[k]) + ' 元';
+    });
+    return '今天记了 ' + summary.count + ' 笔，一共 ' + money(summary.total) + ' 元。' + parts.join('，') + '。';
+  }
+
+  /* ---------- 日记贴纸：按日期固定，同一篇永远贴同一个 ---------- */
+  const STICKERS = [
+    '<svg viewBox="0 0 40 40"><path d="M20 4l4.6 10.2L36 16l-8.4 7.4L29.6 34 20 28.4 10.4 34l2-10.6L4 16l11.4-1.8z" fill="#FFD98E" stroke="#EBB94F" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+    '<svg viewBox="0 0 40 40"><path d="M20 33S6 24.4 6 15.6C6 10.8 9.6 8 13.2 8c2.8 0 5.4 1.6 6.8 4.2C21.4 9.6 24 8 26.8 8 30.4 8 34 10.8 34 15.6 34 24.4 20 33 20 33z" fill="#F58BA6" stroke="#DE6B8A" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+    '<svg viewBox="0 0 40 40"><g fill="#AED6F2" stroke="#7FB6DC" stroke-width="1.4"><circle cx="20" cy="10" r="6"/><circle cx="30" cy="20" r="6"/><circle cx="20" cy="30" r="6"/><circle cx="10" cy="20" r="6"/></g><circle cx="20" cy="20" r="5" fill="#FFD98E"/></svg>',
+    '<svg viewBox="0 0 40 40"><path d="M11 30a7 7 0 01-1-13.9A9 9 0 0127 13a8 8 0 013 15.4" fill="#E6F4EC" stroke="#A8DCC3" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 33h14" stroke="#A8DCC3" stroke-width="1.8" stroke-linecap="round"/></svg>'
+  ];
+  function stickerFor(dateStr) {
+    const s = String(dateStr || '');
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return STICKERS[h % STICKERS.length];
+  }
+
   /* ---------- 危机红线：最高优先级，不走任何常规分支 ---------- */
   const CRISIS_RE = /(想死|自杀|不想活|轻生|自残|自伤|结束生命|活不下去|跳楼|割腕|烧炭|吞药|一了百了|人间不值得)/;
   const CRISIS_EXCLUDE = /(想死你了|累死了|笑死|搞死我|气死了|忙死了|困死了)/;
@@ -427,6 +535,9 @@ window.Brain = (function () {
     replyLocal: replyLocal, opening: opening,
     composeDiaryLocal: composeDiaryLocal, composeDiary: composeDiary,
     chat: chat, ping: ping, llmReady: llmReady, len: len,
-    detectEmotion: detectEmotion, cueScore: cueScore
+    detectEmotion: detectEmotion, cueScore: cueScore,
+    parseExpense: parseExpense, isExpenseQuery: isExpenseQuery,
+    expenseReply: expenseReply, summaryReply: summaryReply,
+    money: money, stickerFor: stickerFor
   };
 })();

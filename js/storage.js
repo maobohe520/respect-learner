@@ -104,13 +104,51 @@ window.Store = (function () {
   function getMeta() { return read(K.meta, {}); }
   function patchMeta(p) { const m = Object.assign(getMeta(), p || {}); write(K.meta, m); return m; }
 
+  /* ---------- 顺口记账 ---------- */
+  function allExpenses() { return read('xb_expenses_v1', {}); }
+  function listExpenses(date) { return allExpenses()[date || today()] || []; }
+  function addExpense(item, date) {
+    const d = date || today();
+    const all = allExpenses();
+    if (!all[d]) all[d] = [];
+    /* 同一毫秒连记两笔也要能分别删除 */
+    let ts = item.ts || Date.now();
+    while (all[d].some(function (e) { return e.ts === ts; })) ts++;
+    const entry = {
+      amount: Number(item.amount),
+      category: item.category || '其他',
+      note: String(item.note || '').slice(0, 40),
+      ts: ts
+    };
+    all[d].push(entry);
+    write('xb_expenses_v1', all);
+    return entry;
+  }
+  function removeExpense(ts, date) {
+    const d = date || today();
+    const all = allExpenses();
+    all[d] = (all[d] || []).filter(function (e) { return e.ts !== ts; });
+    write('xb_expenses_v1', all);
+  }
+  function expenseSummary(date) {
+    const list = listExpenses(date);
+    const byCategory = {};
+    let total = 0;
+    list.forEach(function (e) {
+      total += e.amount;
+      byCategory[e.category] = (byCategory[e.category] || 0) + e.amount;
+    });
+    return { total: Math.round(total * 100) / 100, count: list.length, byCategory: byCategory };
+  }
+
   function exportAll() {
     return JSON.stringify({
       version: 1,
       exportedAt: new Date().toISOString(),
       settings: getSettings(),
       messages: allMessages(),
-      diaries: allDiaries()
+      diaries: allDiaries(),
+      expenses: allExpenses()
     }, null, 2);
   }
 
@@ -155,11 +193,31 @@ window.Store = (function () {
 
     write(K.messages, msgs);
     write(K.diaries, ds);
+
+    /* 账目按 ts 去重合并 */
+    const exp = allExpenses();
+    Object.keys(data.expenses || {}).forEach(function (date) {
+      const inc = Array.isArray(data.expenses[date]) ? data.expenses[date] : [];
+      if (!inc.length) return;
+      const cur = exp[date] || [];
+      const seen = {};
+      cur.forEach(function (e) { seen[e.ts] = true; });
+      inc.forEach(function (e) {
+        if (!e || seen[e.ts]) return;
+        cur.push(e);
+        seen[e.ts] = true;
+      });
+      cur.sort(function (a, b) { return a.ts - b.ts; });
+      exp[date] = cur;
+    });
+    write('xb_expenses_v1', exp);
+
     return { ok: true, days: mCount, diaries: dCount };
   }
 
   function wipe() {
     Object.keys(K).forEach(function (k) { LS.removeItem(K[k]); });
+    LS.removeItem('xb_expenses_v1');
   }
 
   return {
@@ -169,6 +227,8 @@ window.Store = (function () {
     getMessages: getMessages, addMessage: addMessage, clearMessages: clearMessages,
     getDiary: getDiary, saveDiary: saveDiary, listDiaries: listDiaries,
     recentDiaryContext: recentDiaryContext,
+    listExpenses: listExpenses, addExpense: addExpense,
+    removeExpense: removeExpense, expenseSummary: expenseSummary,
     getMeta: getMeta, patchMeta: patchMeta,
     exportAll: exportAll, importAll: importAll, wipe: wipe
   };

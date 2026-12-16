@@ -56,7 +56,7 @@
       b.classList.toggle('is-active', b.dataset.view === v);
     });
     if (v !== 'chat') { Speech.stopListening(); Speech.stopSpeaking(); setMic('idle'); }
-    if (v === 'diary') { renderDiaryList(); maybeUpgradeTodayDiary(); }
+    if (v === 'diary') { renderDiaryList(); renderExpenses(); maybeUpgradeTodayDiary(); }
     if (v === 'settings') { fillSettings(); }
   }
 
@@ -125,6 +125,26 @@
     addBubble('user', text);
     const history = Store.getMessages();
 
+    /* 记账走本地：秒回、准确、不烧模型额度 */
+    const expense = Brain.parseExpense(text);
+    if (Brain.isExpenseQuery(text) || expense) {
+      let reply;
+      if (Brain.isExpenseQuery(text)) {
+        reply = Brain.summaryReply(Store.expenseSummary());
+      } else {
+        const item = Store.addExpense(expense);
+        reply = Brain.expenseReply(item, Store.expenseSummary());
+      }
+      Store.addMessage('ai', reply);
+      addBubble('ai', reply);
+      busy = false;
+      setMic('idle');
+      refreshLocalDiary();
+      renderExpenses();
+      speakThenListen(reply);
+      return;
+    }
+
     let reply;
     try {
       reply = await Brain.chat({
@@ -190,6 +210,30 @@
     }
   }
 
+  /* ---------- 今日开销 ---------- */
+  function renderExpenses() {
+    const sum = Store.expenseSummary();
+    $('expenseTotal').textContent = '¥' + Brain.money(sum.total);
+    const box = $('expenseList');
+    box.innerHTML = '';
+    Store.listExpenses().slice().reverse().forEach(function (e) {
+      const row = document.createElement('div');
+      row.className = 'expenseitem';
+      row.innerHTML =
+        '<span class="expenseitem__cat">' + esc(e.category) + '</span>' +
+        '<span class="expenseitem__note">' + esc(e.note) + '</span>' +
+        '<b class="expenseitem__amt">' + Brain.money(e.amount) + '</b>' +
+        '<button class="expenseitem__del" data-ts="' + e.ts + '" type="button" aria-label="删除">×</button>';
+      box.appendChild(row);
+    });
+    box.querySelectorAll('.expenseitem__del').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        Store.removeExpense(Number(btn.dataset.ts));
+        renderExpenses();
+      });
+    });
+  }
+
   /* ---------- 日记视图 ---------- */
   const MOOD_LABEL = { up: '轻快', flat: '平常', down: '有点沉' };
 
@@ -206,6 +250,7 @@
       const card = document.createElement('div');
       card.className = 'diarycard';
       card.innerHTML =
+        '<span class="sticker" aria-hidden="true">' + Brain.stickerFor(d.date) + '</span>' +
         '<div class="diarycard__date">' + esc(d.date) +
         '<span class="moodtag" data-mood="' + esc(d.mood) + '">' + (MOOD_LABEL[d.mood] || '平常') + '</span>' +
         (d.locked ? '<span class="moodtag">我改过</span>' : '') + '</div>' +
@@ -221,6 +266,7 @@
     $('diaryListWrap').classList.add('hidden');
     $('diaryDetailWrap').classList.remove('hidden');
     $('diaryDate').textContent = date;
+    $('diarySticker').innerHTML = Brain.stickerFor(date);
     $('diaryText').value = d.text;
     $('diaryEngine').textContent =
       (d.engine === 'llm' ? '模型整理' : d.engine === 'user' ? '我改过的' : '内置引擎整理') +

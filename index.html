@@ -58,11 +58,20 @@
         </select>
       </div>
       <p class="diarynote">日记只存在这台设备上。你改过的那篇，我不会再覆盖。</p>
+      <div id="expenseCard" class="expensecard">
+        <div class="expensecard__top">
+          <span class="expensecard__title">今日开销</span>
+          <b id="expenseTotal" class="expensecard__total">¥0</b>
+        </div>
+        <div id="expenseList" class="expenselist"></div>
+        <p class="expensecard__tip">随口说一句就记上了，比如「午饭 28」「打车 15」</p>
+      </div>
       <div id="diaryList" class="diarylist"></div>
     </div>
     <div id="diaryDetailWrap" class="hidden">
       <button id="btnBackDiary" class="linkbtn" type="button">← 返回列表</button>
       <h2 id="diaryDate" class="diarydate"></h2>
+      <div id="diarySticker" class="sticker sticker--big" aria-hidden="true"></div>
       <textarea id="diaryText" class="diaryedit" rows="12"></textarea>
       <div class="diaryfoot">
         <span id="diaryEngine" class="diaryengine"></span>
