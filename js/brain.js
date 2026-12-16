@@ -378,7 +378,7 @@ window.Brain = (function () {
       if (opts.diaryContext) sys += '\n\n对方最近几天的日记，供你接上话，不要主动复述：\n' + opts.diaryContext;
       const messages = [{ role: 'system', content: sys }].concat(history, [{ role: 'user', content: userText }]);
       try {
-        const text = await callLLM(settings, messages, { maxTokens: 400, temperature: 0.75 });
+        const text = await callLLM(settings, messages, { maxTokens: 600, temperature: 0.75 });
         noteLlmOk();
         return { text: text, mode: 'normal', engine: 'llm' };
       } catch (e) {
@@ -406,7 +406,7 @@ window.Brain = (function () {
       const text = await callLLM(settings, [
         { role: 'system', content: DIARY_PROMPT },
         { role: 'user', content: '日期：' + opts.dateStr + '\n\n今天的对话：\n' + transcript }
-      ], { maxTokens: 900, temperature: 0.7 });
+      ], { maxTokens: 1200, temperature: 0.7 });
       noteLlmOk();
       return { text: text, mood: local.mood, engine: 'llm', events: local.events };
     } catch (e) {

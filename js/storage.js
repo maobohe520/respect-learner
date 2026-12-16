@@ -14,7 +14,7 @@ window.Store = (function () {
     rate: 1.0,
     apiKey: 'pk-taqlkguvlzdfifedosyjjbbtwexhtjbooxlsbzyyrhatqwsb',
     apiBase: 'https://api.siliconflow.cn/v1',
-    model: 'deepseek-ai/DeepSeek-V4.1-Flash'
+    model: 'deepseek-ai/DeepSeek-R1-0528-Qwen3-8B'
   };
 
   function read(key, fallback) {
@@ -41,10 +41,11 @@ window.Store = (function () {
     ['apiKey', 'apiBase', 'model'].forEach(function (k) {
       if (typeof s[k] === 'string' && !s[k].trim()) s[k] = DEFAULT_SETTINGS[k];
     });
-    /* 上一版预填的是 DeepSeek。没自己填过 Key 的老用户，整套换成新默认；
-       自己填过 Key 的一律不动，免得把人家的配置冲掉。 */
-    const legacyDefault = saved.apiBase === 'https://api.deepseek.com/v1' && saved.model === 'deepseek-chat';
-    if (legacyDefault && !(saved.apiKey && saved.apiKey.trim())) {
+    /* 历史版本预填过的默认值都算"没自己改过"，整套换成最新默认；
+       自己填过 Key、或自己改过模型名的，一律不动。 */
+    const isDefaultKey = !saved.apiKey || !saved.apiKey.trim() || saved.apiKey === DEFAULT_SETTINGS.apiKey;
+    const legacyModel = saved.model === 'deepseek-chat' || saved.model === 'deepseek-ai/DeepSeek-V4.1-Flash';
+    if (isDefaultKey && legacyModel) {
       s.apiBase = DEFAULT_SETTINGS.apiBase;
       s.model = DEFAULT_SETTINGS.model;
       s.apiKey = DEFAULT_SETTINGS.apiKey;
