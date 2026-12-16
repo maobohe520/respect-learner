@@ -11,12 +11,14 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div class="grain" aria-hidden="true"></div>
 <div id="app">
 
   <header class="topbar">
     <div class="brand">
       <span class="brand__dot"></span>
       <span class="brand__name">小伴</span>
+      <span class="brand__sub">有人先开口</span>
     </div>
     <nav class="topbar__nav">
       <button class="navbtn" data-view="chat" type="button">聊天</button>
@@ -34,8 +36,9 @@
         <input id="textInput" class="dock__input" type="text" placeholder="不想说话的话，打字也行" autocomplete="off">
         <button id="btnSend" class="dock__send" type="button" aria-label="发送">发送</button>
       </div>
-      <button id="btnMic" class="mic" type="button" aria-label="按住说话">
+      <button id="btnMic" class="mic" type="button" aria-label="轻触说话">
         <span class="mic__ring"></span>
+        <span class="mic__bars" aria-hidden="true"><i></i><i></i><i></i></span>
         <span id="micLabel" class="mic__label">轻触说话</span>
       </button>
       <p id="tapHint" class="dock__hint">第一次需要轻触一下，浏览器才允许我出声</p>
