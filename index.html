@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#FBF5EC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="小伴">
+<meta name="format-detection" content="telephone=no">
+<title>小伴</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- ============ 聊天 ============ -->
+  <section class="view view--chat" id="viewChat">
+    <header class="topbar">
+      <div class="brand">
+        <span class="status-dot" id="statusDot" data-state="idle" aria-hidden="true"></span>
+        <div class="brand__text">
+          <h1 class="brand__name">小伴</h1>
+          <p class="brand__meta" id="brandMeta">今天</p>
+        </div>
+      </div>
+      <div class="topbar__actions">
+        <button class="icon-btn" id="btnOpenDiary" aria-label="打开日记">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/>
+            <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnOpenSettings" aria-label="打开设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5v.2a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="stream" id="stream"></main>
+
+    <div class="dock">
+      <p class="dock__status" id="dockStatus">我在听</p>
+      <div class="dock__row">
+        <button class="ghost-btn" id="btnTypeToggle" type="button">打字</button>
+
+        <button class="mic" id="btnMic" type="button" data-state="idle" aria-label="开始说话">
+          <span class="mic__halo" aria-hidden="true"></span>
+          <span class="mic__waves" aria-hidden="true"><i></i><i></i><i></i></span>
+          <svg class="mic__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="2.5" width="6" height="11" rx="3"/>
+            <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/>
+            <path d="M12 18v3.5"/>
+          </svg>
+        </button>
+
+        <button class="ghost-btn ghost-btn--stop" id="btnStop" type="button" hidden>暂停</button>
+      </div>
+
+      <form class="composer" id="composer" hidden>
+        <input class="composer__input" id="composerInput" type="text" autocomplete="off"
+               placeholder="想说点什么…" enterkeyhint="send">
+        <button class="composer__send" type="submit" aria-label="发送">发送</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ 日记列表 ============ -->
+  <section class="sheet" id="sheetDiary" aria-hidden="true">
+    <header class="sheet__bar">
+      <button class="icon-btn" data-close="sheetDiary" aria-label="返回">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h2 class="sheet__title">小日记</h2>
+      <span class="sheet__aside" id="diaryCount">0 篇</span>
+    </header>
+
+    <div class="chips" id="moodFilter" role="tablist">
+      <button class="chip is-on" data-mood="all" role="tab">全部</button>
+      <button class="chip" data-mood="up" role="tab">有点开心</button>
+      <button class="chip" data-mood="flat" role="tab">平平的</button>
+      <button class="chip" data-mood="down" role="tab">有点沉</button>
+    </div>
+
+    <div class="sheet__body" id="diaryList"></div>
+  </section>
+
+  <!-- ============ 日记详情 ============ -->
+  <section class="sheet sheet--detail" id="sheetDetail" aria-hidden="true">
+    <header class="sheet__bar">
+      <button class="icon-btn" data-close="sheetDetail" aria-label="返回">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h2 class="sheet__title" id="detailTitle">日记</h2>
+      <button class="text-btn" id="btnEditDiary" type="button">编辑</button>
+    </header>
+    <div class="sheet__body">
+      <article class="paper" id="detailPaper">
+        <div class="paper__head">
+          <span class="paper__date" id="detailDate"></span>
+          <span class="paper__mood" id="detailMood"></span>
+        </div>
+        <p class="paper__text" id="detailText"></p>
+        <div class="paper__events" id="detailEvents"></div>
+        <p class="paper__foot" id="detailFoot"></p>
+      </article>
+      <div class="detail-edit" id="detailEdit" hidden>
+        <textarea id="detailInput" rows="10" placeholder="写点什么…"></textarea>
+        <div class="detail-edit__row">
+          <button class="ghost-btn" id="btnCancelEdit" type="button">取消</button>
+          <button class="solid-btn" id="btnSaveEdit" type="button">保存并锁定</button>
+        </div>
+        <p class="hint">手动改过之后，小伴就不会再动这一篇了。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 设置 ============ -->
+  <section class="sheet" id="sheetSettings" aria-hidden="true">
+    <header class="sheet__bar">
+      <button class="icon-btn" data-close="sheetSettings" aria-label="返回">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h2 class="sheet__title">设置</h2>
+      <span class="sheet__aside"></span>
+    </header>
+
+    <div class="sheet__body">
+      <section class="group">
+        <h3 class="group__title">陪你的方式</h3>
+        <label class="row">
+          <span class="row__label">打开就来找我<span class="row__desc">关掉之后，先开口的人是你</span></span>
+          <span class="switch"><input type="checkbox" id="setAutoOpen"><i></i></span>
+        </label>
+        <label class="row">
+          <span class="row__label">让它说话<span class="row__desc">关掉只显示文字</span></span>
+          <span class="switch"><input type="checkbox" id="setVoice"><i></i></span>
+        </label>
+        <label class="row row--slider">
+          <span class="row__label">语速<span class="row__desc" id="rateLabel">正常</span></span>
+          <input class="range" id="setRate" type="range" min="0.7" max="1.3" step="0.05">
+        </label>
+      </section>
+
+      <section class="group">
+        <h3 class="group__title">数据都在你手机上</h3>
+        <p class="group__note">日记与会话只存在本机浏览器里，不经过任何服务器。换手机前记得导出一次。</p>
+        <button class="wide-btn" id="btnExport" type="button">导出备份（JSON）</button>
+        <button class="wide-btn wide-btn--quiet" id="btnImport" type="button">从备份导入</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </section>
+
+      <section class="group">
+        <h3 class="group__title">模型接入（预留）</h3>
+        <p class="group__note">现在是内置规则引擎，不需要填。填了 API 地址与 Key 之后，会换成真实大模型。</p>
+        <input class="field" id="setApiBase" type="url" placeholder="API Base，例如 https://api.example.com/v1">
+        <input class="field" id="setApiKey" type="password" placeholder="API Key">
+      </section>
+
+      <section class="group">
+        <h3 class="group__title">关于</h3>
+        <p class="disclaimer">小伴不是心理治疗，也不能替代专业医生。它不做诊断，不推荐药物。如果你正处在很难的时刻，请优先联系真实的人。</p>
+        <div class="hotline">
+          <span class="hotline__label">心理援助热线</span>
+          <a class="hotline__num" href="tel:12356">12356</a>
+          <a class="hotline__num" href="tel:01082951332">010-82951332</a>
+        </div>
+        <p class="version">小伴 · PWA 预览版 v0.1</p>
+      </section>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="./js/storage.js"></script>
+<script src="./js/speech.js"></script>
+<script src="./js/brain.js"></script>
+<script src="./js/app.js"></script>
+</body>
+</html>
